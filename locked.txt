@@ -1,1 +1,4 @@
 # sha256  path. Statements locked after their A<->B PR merged. Lines are only ever added (scripts/gate.py, check 6).
+536fced0536795954547838d8a1c17c9c0ee5807af5be99aa5c31e1438e416d2  Theorems/LienardTheorem/A.lean
+0378ab5791943e0fb495cbcacb7e0cbe9f8f755951b724fa13997a0fdfcecbc0  Theorems/LienardTheorem/B.lean
+5625daac99aa65e0802013a086db07573396e45b211d316aa87de11612a42347  Theorems/LienardTheorem/Equiv.lean
