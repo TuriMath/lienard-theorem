@@ -34,3 +34,5 @@ import Theorems.LienardTheorem.PB.Lemmas.SectionTopo
 import Theorems.LienardTheorem.PB.Lemmas.Sol
 import Theorems.LienardTheorem.PB.Main
 import Theorems.LienardTheorem.PB.Statement
+import Theorems.LienardTheorem.Lemmas.PeriodicExists
+import Theorems.LienardTheorem.Lemmas.Surround
