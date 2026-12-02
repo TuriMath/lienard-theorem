@@ -311,4 +311,123 @@ lemma exists_decomp (H : Hyp f g p) {α : ℝ} {z : ℝ → ℝ × ℝ} (hz : Is
     rw [show z τ = (0, (z τ).2) from Prod.ext ht.x_end rfl, V_axis]
   rw [← hV0, ← hVτ, ← eA, ← eB, ← eC]; ring
 
+/-- **Energy comparison.** Among arcs that reach `x > p`, the energy change strictly decreases
+with the starting height. -/
+theorem energy_lt (H : Hyp f g p) {α1 α2 : ℝ} (hα1 : 0 < α1) (h12 : α1 < α2)
+    {z1 z2 : ℝ → ℝ × ℝ} (hz1 : IsSol f g z1) (hz2 : IsSol f g z2) (hz10 : z1 0 = (0, α1))
+    (hz20 : z2 0 = (0, α2)) {τ1 tc1 τ2 tc2 : ℝ} (ht1 : HalfTurn f g z1 τ1 tc1)
+    (ht2 : HalfTurn f g z2 τ2 tc2) (hp1 : p < (z1 tc1).1) :
+    (z2 τ2).2 ^ 2 - α2 ^ 2 < (z1 τ1).2 ^ 2 - α1 ^ 2 := by
+  have hα2 : 0 < α2 := hα1.trans h12
+  obtain ⟨U1, L1, TU1, TL1, G1⟩ := exists_graphs H hz1 hz10 ht1
+  obtain ⟨U2, L2, TU2, TL2, G2⟩ := exists_graphs H hz2 hz20 ht2
+  obtain ⟨hm, hU, hL⟩ := graphs_order H hα1 h12 hz1 hz2 hz10 hz20 ht1 ht2 G1 G2
+  obtain ⟨tB1, tD1, R1, D1⟩ := exists_decomp H hz1 hz10 ht1 G1 hp1
+  obtain ⟨tB2, tD2, R2, D2⟩ := exists_decomp H hz2 hz20 ht2 G2 (hp1.trans hm)
+  have hpp : ∀ c ∈ Icc 0 p, c ∈ Icc 0 (z1 tc1).1 := fun c hc => ⟨hc.1, hc.2.trans hp1.le⟩
+  have hp' : p ∈ Icc 0 p := ⟨H.hp.le, le_rfl⟩
+  have hgFc : Continuous fun c => -(g c * bigF f c) := (H.hg.continuous.mul H.Fcont).neg
+  -- inner upper parts
+  have hA : (∫ c in (0 : ℝ)..p, -(g c * bigF f c) / (U2 c - bigF f c)) ≤
+      ∫ c in (0 : ℝ)..p, -(g c * bigF f c) / (U1 c - bigF f c) := by
+    refine integral_mono_on H.hp.le ?_ ?_ fun c hc => ?_
+    · exact (hgFc.continuousOn.div ((G2.U_cont.mono (Icc_subset_Icc le_rfl (hp1.trans hm).le)).sub
+        H.Fcont.continuousOn) fun c hc => (sub_pos.2 (D2.U_pos c hc)).ne').intervalIntegrable_of_Icc
+        H.hp.le
+    · exact (hgFc.continuousOn.div ((G1.U_cont.mono (Icc_subset_Icc le_rfl hp1.le)).sub
+        H.Fcont.continuousOn) fun c hc => (sub_pos.2 (D1.U_pos c hc)).ne').intervalIntegrable_of_Icc
+        H.hp.le
+    · exact div_le_div_of_nonneg_left (gF_nonneg_on H hc) (sub_pos.2 (D1.U_pos c hc))
+        (by linarith [hU c (hpp c hc)])
+  -- inner lower parts
+  have hC : (∫ c in p..0, -(g c * bigF f c) / (L2 c - bigF f c)) ≤
+      ∫ c in p..0, -(g c * bigF f c) / (L1 c - bigF f c) := by
+    rw [integral_symm, integral_symm 0 p, neg_le_neg_iff]
+    refine integral_mono_on H.hp.le ?_ ?_ fun c hc => ?_
+    · exact (hgFc.continuousOn.div ((G1.L_cont.mono (Icc_subset_Icc le_rfl hp1.le)).sub
+        H.Fcont.continuousOn) fun c hc => (sub_neg.2 (D1.L_neg c hc)).ne).intervalIntegrable_of_Icc
+        H.hp.le
+    · exact (hgFc.continuousOn.div ((G2.L_cont.mono (Icc_subset_Icc le_rfl (hp1.trans hm).le)).sub
+        H.Fcont.continuousOn) fun c hc => (sub_neg.2 (D2.L_neg c hc)).ne).intervalIntegrable_of_Icc
+        H.hp.le
+    · have h1 := sub_neg.2 (D1.L_neg c hc)
+      have h2 : L2 c - bigF f c < L1 c - bigF f c := by linarith [hL c (hpp c hc)]
+      have hn := gF_nonneg_on H hc
+      have e : ∀ d : ℝ, -(g c * bigF f c) / d = -(-(g c * bigF f c) / -d) := fun d => by
+        rw [div_neg, neg_neg]
+      rw [e (L1 c - bigF f c), e (L2 c - bigF f c), neg_le_neg_iff]
+      exact div_le_div_of_nonneg_left hn (by linarith) (by linarith)
+  -- outer parts, integrated over `y`
+  set yB1 := U1 p; set yD1 := L1 p; set yB2 := U2 p; set yD2 := L2 p
+  have hB12 : yB1 < yB2 := hU p (hpp p hp')
+  have hD21 : yD2 < yD1 := hL p (hpp p hp')
+  have hD1 : yD1 < 0 := by have := D1.L_neg p hp'; rw [H.hp0] at this; exact this
+  have hB1 : 0 < yB1 := by have := D1.U_pos p hp'; rw [H.hp0] at this; exact this
+  set X1 : ℝ → ℝ := fun c => (z1 (R1 c)).1
+  set X2 : ℝ → ℝ := fun c => (z2 (R2 c)).1
+  have hX2c : ContinuousOn (fun c => bigF f (X2 c)) (Icc yD2 yB2) := fun c hc =>
+    (H.Fcont.continuousAt.comp (continuous_fst.continuousAt.comp
+      ((hz2 _ (by linarith [D2.tB_mem.1, (D2.R_mem c hc).1.1])).continuousAt.comp
+        D2.R_cont.continuousAt))).continuousWithinAt
+  have hX1c : ContinuousOn (fun c => bigF f (X1 c)) (Icc yD1 yB1) := fun c hc =>
+    (H.Fcont.continuousAt.comp (continuous_fst.continuousAt.comp
+      ((hz1 _ (by linarith [D1.tB_mem.1, (D1.R_mem c hc).1.1])).continuousAt.comp
+        D1.R_cont.continuousAt))).continuousWithinAt
+  have hsub1 : ∀ c ∈ Icc yD1 yB1, c ∈ Ioo yD2 yB2 := fun c hc =>
+    ⟨by linarith [hc.1], by linarith [hc.2]⟩
+  -- the outer graphs are ordered: `X1 < X2`
+  have hX : ∀ c ∈ Icc yD1 yB1, X1 c < X2 c := by
+    refine lt_of_never_eq (u := X1) (v := X2) ?_ ?_ (c := yB1) ⟨by linarith, le_rfl⟩ ?_ ?_
+    · exact fun c hc => (continuous_fst.continuousAt.comp ((hz1 _ (by
+        linarith [D1.tB_mem.1, (D1.R_mem c hc).1.1])).continuousAt.comp
+        D1.R_cont.continuousAt)).continuousWithinAt
+    · exact fun c hc => (continuous_fst.continuousAt.comp ((hz2 _ (by
+        linarith [D2.tB_mem.1, (D2.R_mem c ⟨(hsub1 c hc).1.le, (hsub1 c hc).2.le⟩).1.1])).continuousAt.comp
+        D2.R_cont.continuousAt)).continuousWithinAt
+    · show (z1 (R1 yB1)).1 < (z2 (R2 yB1)).1
+      rw [D1.R_B]; exact D2.X_gt _ (hsub1 yB1 ⟨by linarith, le_rfl⟩)
+    · intro c hc he
+      have hm1 := (D1.R_mem c hc)
+      have hm2 := (D2.R_mem c ⟨(hsub1 c hc).1.le, (hsub1 c hc).2.le⟩)
+      exact arcs_disjoint H h12.ne hα1 hα2 hz1 hz2 hz10 hz20 ht1 ht2
+        ⟨by linarith [D1.tB_mem.1, hm1.1.1], by linarith [D1.tD_mem.2, hm1.1.2]⟩
+        ⟨by linarith [D2.tB_mem.1, hm2.1.1], by linarith [D2.tD_mem.2, hm2.1.2]⟩
+        (Prod.ext he (by rw [hm1.2, hm2.2]))
+  have hF0 : ∀ c, p ≤ c → 0 ≤ bigF f c := fun c hc => by
+    rcases hc.eq_or_lt with h | h
+    · rw [← h, H.hp0]
+    · exact (H.hpos c h).le
+  have hmid : (∫ c in yD1..yB1, bigF f (X1 c)) ≤ ∫ c in yD1..yB1, bigF f (X2 c) := by
+    refine integral_mono_on (by linarith) (hX1c.intervalIntegrable_of_Icc (by linarith))
+      ((hX2c.mono (Icc_subset_Icc hD21.le hB12.le)).intervalIntegrable_of_Icc (by linarith)) fun c hc => ?_
+    have hge := D1.X_ge c hc
+    rcases hge.eq_or_lt with h | h
+    · have h' : X1 c = p := h.symm
+      rw [h', H.hp0]; exact hF0 _ (h' ▸ (hX c hc).le)
+    · exact H.hmono h (h.trans (hX c hc)) (hX c hc).le
+  have htop : 0 < ∫ c in yB1..yB2, bigF f (X2 c) := by
+    refine intervalIntegral_pos_of_pos_on
+      ((hX2c.mono (Icc_subset_Icc (by linarith) le_rfl)).intervalIntegrable_of_Icc hB12.le)
+      (fun c hc => H.hpos _ (D2.X_gt c ⟨by linarith [hc.1], hc.2⟩)) hB12
+  have hbot : 0 ≤ ∫ c in yD2..yD1, bigF f (X2 c) :=
+    integral_nonneg hD21.le fun c hc => hF0 _ (D2.X_ge c ⟨hc.1, by linarith [hc.2]⟩)
+  have hsplit : (∫ c in yD2..yB2, bigF f (X2 c)) = (∫ c in yD2..yD1, bigF f (X2 c)) +
+      (∫ c in yD1..yB1, bigF f (X2 c)) + ∫ c in yB1..yB2, bigF f (X2 c) := by
+    have i1 : IntervalIntegrable (fun c => bigF f (X2 c)) MeasureTheory.volume yD2 yD1 :=
+      (hX2c.mono (Icc_subset_Icc le_rfl (by linarith))).intervalIntegrable_of_Icc hD21.le
+    have i2 : IntervalIntegrable (fun c => bigF f (X2 c)) MeasureTheory.volume yD1 yB1 :=
+      (hX2c.mono (Icc_subset_Icc hD21.le hB12.le)).intervalIntegrable_of_Icc (by linarith)
+    have i3 : IntervalIntegrable (fun c => bigF f (X2 c)) MeasureTheory.volume yB1 yB2 :=
+      (hX2c.mono (Icc_subset_Icc (by linarith) le_rfl)).intervalIntegrable_of_Icc hB12.le
+    rw [integral_add_adjacent_intervals i1 i2, integral_add_adjacent_intervals (i1.trans i2) i3]
+  have hB : (∫ c in yB2..yD2, bigF f (z2 (R2 c)).1) < ∫ c in yB1..yD1, bigF f (z1 (R1 c)).1 := by
+    rw [integral_symm yD2 yB2, integral_symm yD1 yB1, neg_lt_neg_iff]
+    show (∫ c in yD1..yB1, bigF f (X1 c)) < ∫ c in yD2..yB2, bigF f (X2 c)
+    rw [hsplit]; linarith
+  have e1 := D1.energy
+  have e2 := D2.energy
+  rw [hz10] at e1; rw [hz20] at e2
+  simp only at e1 e2
+  linarith
+
 end TuriMath.LienardTheorem.Lemma6
