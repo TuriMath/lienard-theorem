@@ -86,4 +86,116 @@ theorem symmetric_unique (H : Hyp f g p) {c1 c2 : ℝ} (hc1 : 0 < c1) (hc2 : 0 <
   · exact h
   · exact (key hc2 h h2 h1).elim
 
+/-! ### Periodic orbits -/
+
+lemma zero_isFullSolution (H : Hyp f g p) : IsFullSolution (h f g) (fun _ => (0 : ℝ × ℝ)) := by
+  intro t
+  have e : h f g ((fun _ : ℝ => (0 : ℝ × ℝ)) t) = 0 := by
+    ext <;> simp [h, Lemma2.bigF_zero, H.hgo.map_zero]
+  rw [e]; exact hasDerivAt_const t (0 : ℝ × ℝ)
+
+/-- Uniqueness of full solutions through a common point. -/
+lemma full_eq_shift (H : Hyp f g p) {γ1 γ2 : ℝ → ℝ × ℝ} (h1 : IsFullSolution (h f g) γ1)
+    (h2 : IsFullSolution (h f g) γ2) {s1 s2 : ℝ} (he : γ1 s1 = γ2 s2) :
+    ∀ t, γ2 t = γ1 (t + (s1 - s2)) := by
+  intro t
+  exact eqOn_Icc H (z := γ2) (w := fun u => γ1 (u + (s1 - s2))) (a := min t s2) (b := max t s2)
+    (c := s2) (fun u _ => h2 u) (fun u _ => (h1 _).comp_add_const u _)
+    ⟨min_le_right _ _, le_max_right _ _⟩ (by simp [he]) t ⟨min_le_left _ _, le_max_left _ _⟩
+
+lemma full_ne_zero (H : Hyp f g p) {γ : ℝ → ℝ × ℝ} (hγ : IsFullSolution (h f g) γ)
+    (hnc : ∃ s t, γ s ≠ γ t) (s : ℝ) : γ s ≠ 0 := by
+  intro h0
+  have := full_eq_shift H hγ (zero_isFullSolution H) (s1 := s) (s2 := 0) h0
+  obtain ⟨a, b, hab⟩ := hnc
+  apply hab
+  have ha := full_eq_shift H (zero_isFullSolution H) hγ (s1 := 0) (s2 := s) h0.symm a
+  have hb := full_eq_shift H (zero_isFullSolution H) hγ (s1 := 0) (s2 := s) h0.symm b
+  rw [ha, hb]
+
+lemma isSol_of_full {γ : ℝ → ℝ × ℝ} (hγ : IsFullSolution (h f g) γ) (s : ℝ) :
+    IsSol f g (fun u => γ (s + u)) := fun t _ => by
+  have := (hγ (s + t)).comp_const_add s t
+  simpa using this
+
+/-- Right-limit argument. -/
+lemma nonneg_of_right {φ : ℝ → ℝ} {a b : ℝ} (hab : a < b) (hc : ContinuousAt φ a)
+    (hpos : ∀ t ∈ Ioo a b, 0 < φ t) : 0 ≤ φ a := by
+  by_contra hneg; rw [not_le] at hneg
+  obtain ⟨ε, hε, hH⟩ := Metric.eventually_nhds_iff.1 (hc.eventually (gt_mem_nhds hneg))
+  set t := a + min ε (b - a) / 2
+  have h1 : 0 < min ε (b - a) := lt_min hε (by linarith)
+  have := hH (y := t) (by
+    rw [Real.dist_eq, abs_of_pos (by simp only [t]; linarith)]
+    simp only [t]; linarith [min_le_left ε (b - a)])
+  have := hpos t ⟨by simp only [t]; linarith, by simp only [t]; linarith [min_le_right ε (b - a)]⟩
+  linarith
+
+/-- A positive hit is followed by the negative hit given by the half-turn. -/
+lemma pos_to_neg (H : Hyp f g p) {γ : ℝ → ℝ × ℝ} (hγ : IsFullSolution (h f g) γ) {s c d : ℝ}
+    (hs : γ s = (0, c)) (hcd : IsBeta f g c d) : ∃ t, γ t = (0, -d) := by
+  obtain ⟨z, τ, tc, hz, hz0, ht, hd⟩ := hcd
+  have heq := shift_of_meet H (isSol_of_full hγ s) hz le_rfl le_rfl (by simp [hs, hz0])
+  have hτ := heq τ (ht.tc_pos.trans ht.tc_lt).le
+  simp only [sub_self, add_zero] at hτ
+  refine ⟨s + τ, ?_⟩
+  rw [← hτ]; exact Prod.ext ht.x_end hd
+
+/-- A negative hit is preceded by a positive hit whose half-turn ends there. -/
+lemma neg_to_pos (H : Hyp f g p) {γ : ℝ → ℝ × ℝ} (hγ : IsFullSolution (h f g) γ) {T : ℝ}
+    (hT : 0 < T) (hper : Function.Periodic γ T) (hnc : ∃ s t, γ s ≠ γ t) {s d : ℝ} (hd : 0 < d)
+    (hs : γ s = (0, -d)) : ∃ c, 0 < c ∧ (∃ t, γ t = (0, c)) ∧ IsBeta f g c d := by
+  set x : ℝ → ℝ := fun t => (γ t).1 with hxdef
+  have hxd : ∀ t, HasDerivAt x ((γ t).2 - bigF f (γ t).1) t := fun t => x_hasDerivAt (hγ t)
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t => (hxd t).continuousAt
+  obtain ⟨δ, hδ, -, hbefore⟩ := cross_of_deriv_neg (hxd s)
+    (by rw [hs]; simp [Lemma2.bigF_zero, hd])
+  have hbefore' : ∀ u ∈ Ioo (s - δ) s, 0 < x u := fun u hu => by
+    have := hbefore u hu; simp only [hxdef, hs] at this; exact this
+  obtain ⟨t0, ht0⟩ := periodic_has_neg H hγ hT hper hnc
+  obtain ⟨t1, ht1, ht1e⟩ := hper.exists_mem_Ico hT t0 (s - T)
+  have hxt1 : x t1 < 0 := by simp only [hxdef]; rw [← ht1e]; exact ht0
+  have ht1s : t1 < s := by linarith [ht1.2]
+  set δ' := min δ (s - t1) / 2
+  have hδ' : 0 < δ' := by simp only [δ']; exact half_pos (lt_min hδ (by linarith))
+  have hδ'1 : δ' < δ := by simp only [δ']; linarith [min_le_left δ (s - t1)]
+  have hδ'2 : t1 ≤ s - δ' := by simp only [δ']; linarith [min_le_right δ (s - t1)]
+  set A : Set ℝ := Icc t1 (s - δ') ∩ x ⁻¹' Iic 0
+  have hAc : IsClosed A := isClosed_Icc.inter (isClosed_Iic.preimage hxc)
+  have ht1A : t1 ∈ A := ⟨⟨le_rfl, hδ'2⟩, hxt1.le⟩
+  have hbdd : BddAbove A := ⟨s - δ', fun t ht => ht.1.2⟩
+  set ts := sSup A
+  have htsA : ts ∈ A := hAc.csSup_mem ⟨t1, ht1A⟩ hbdd
+  have htss : ts < s := by linarith [htsA.1.2]
+  have hxpos : ∀ u ∈ Ioo ts s, 0 < x u := by
+    intro u hu
+    by_cases h : u ≤ s - δ'
+    · by_contra hle; rw [not_lt] at hle
+      exact absurd (le_csSup hbdd ⟨⟨htsA.1.1.trans hu.1.le, h⟩, hle⟩) (not_le.2 hu.1)
+    · exact hbefore' u ⟨by linarith [not_le.1 h], hu.2⟩
+  have hxts : x ts = 0 := le_antisymm htsA.2 (nonneg_of_right htss hxc.continuousAt hxpos)
+  set c := (γ ts).2
+  have hc : 0 < c := by
+    rcases lt_trichotomy c 0 with h1 | h1 | h1
+    · exfalso
+      obtain ⟨δ2, hδ2, hafter, -⟩ := cross_of_deriv_neg (hxd ts)
+        (by simp only [hxdef] at hxts; rw [hxts, Lemma2.bigF_zero, sub_zero]; exact h1)
+      set u := ts + min δ2 (s - ts) / 2
+      have hm : 0 < min δ2 (s - ts) := lt_min hδ2 (by linarith)
+      have := hafter u ⟨by simp only [u]; linarith, by simp only [u]; linarith [min_le_left δ2 (s - ts)]⟩
+      have := hxpos u ⟨by simp only [u]; linarith, by simp only [u]; linarith [min_le_right δ2 (s - ts)]⟩
+      rw [hxts] at *; linarith
+    · exact absurd (Prod.ext hxts h1) (full_ne_zero H hγ hnc ts)
+    · exact h1
+  have hγts : γ ts = (0, c) := Prod.ext hxts rfl
+  set z : ℝ → ℝ × ℝ := fun u => γ (ts + u)
+  have hz := isSol_of_full hγ ts
+  have hz0 : z 0 = (0, c) := by simp [z, hγts]
+  obtain ⟨τ, tc, ht⟩ := exists_halfTurn H hc hz hz0
+  have hτ : s - ts = τ := halfTurn_time_unique ht (by linarith)
+    (by simp only [z, add_sub_cancel]; rw [hs])
+    (fun u hu => hxpos (ts + u) ⟨by linarith [hu.1], by linarith [hu.2]⟩)
+  refine ⟨c, hc, ⟨ts, hγts⟩, z, τ, tc, hz, hz0, ht, ?_⟩
+  rw [← hτ]; simp only [z, add_sub_cancel, hs]
+
 end TuriMath.LienardTheorem.Lemma6
