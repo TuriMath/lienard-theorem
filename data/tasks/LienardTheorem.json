@@ -1,0 +1,30 @@
+{
+  "slug": "LienardTheorem",
+  "issue": "TuriMath/lienard-theorem#1",
+  "tier": 3,
+  "source": "Wikipedia, 'Liénard equation' (Liénard's theorem); Perko, Differential Equations and Dynamical Systems, 3rd ed., §3.8, Thm 1",
+  "statement_provenance": "blind-double",
+  "verdict": "proved",
+  "attempts": {
+    "formalize_rounds": 1,
+    "equiv": 1,
+    "prove": 4
+  },
+  "mathlib_lemmas": [
+    "ContDiffAt.exists_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt₀",
+    "ODE_solution_unique_of_mem_Icc_right",
+    "intervalIntegral.integral_comp_mul_deriv'",
+    "intervalIntegral.integral_eq_sub_of_hasDerivAt",
+    "intervalIntegral.intervalIntegral_pos_of_pos_on",
+    "strictMonoOn_of_deriv_pos",
+    "Monotone.continuous_of_surjective",
+    "Continuous.surjective",
+    "IsPreconnected.intermediate_value₂",
+    "Complex.isCoveringMapOn_exp",
+    "omegaLimit"
+  ],
+  "calibration": false,
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "mathlib_rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+  "notes": "Split into 7 lemma issues (#3-#9). Existence via our Poincaré–Bendixson port (with our Jordan curve theorem); boundedness via a modified Lyapunov function; origin repelling without F'(0)<0 via V = G + y²/2 in the strip |x|<p. 'Surrounds the origin' via a winding-number argument (the argument crosses the y-axis only clockwise). Uniqueness: half-turn map from the positive y-axis, monotone by graph comparison (continuous inverses + IVT + orbit non-crossing); energy change compared by integrating inner arcs over x and the outer arc over y as -∫F dy, which needs only F non-decreasing beyond p (strictness from the longer y-range of the outer arc). Each periodic orbit is symmetric at its highest axis point (max argument with the reflected orbit), so there is at most one. Stability is then global: every orbit off the origin tends to the cycle."
+}
