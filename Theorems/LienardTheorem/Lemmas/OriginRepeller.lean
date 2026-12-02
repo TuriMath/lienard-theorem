@@ -113,13 +113,14 @@ lemma gF_nonpos (hfe : Function.Even f) (hgp : ∀ x : ℝ, 0 < x → 0 < g x) (
     have := hF x h (by rw [abs_of_pos h] at hx; exact hx)
     nlinarith
 
-theorem origin_not_mem_omegaLim
+/-- Along a forward solution, `V` never drops below `min (V (x 0)) (G p)`. -/
+theorem V_ge_min
     (hg1 : ContDiff ℝ 1 g)
     (hfe : Function.Even f) (hgo : Function.Odd g)
     (hgp : ∀ x : ℝ, 0 < x → 0 < g x)
     {p : ℝ} (hp : 0 < p) (hF : ∀ x : ℝ, 0 < x → x < p → bigF f x < 0)
-    {x : ℝ → ℝ × ℝ} (hx : IsForwardSolution (h f g) x) (hx0 : x 0 ≠ 0) :
-    (0 : ℝ × ℝ) ∉ omegaLim x := by
+    {x : ℝ → ℝ × ℝ} (hx : IsForwardSolution (h f g) x) :
+    ∀ t : ℝ, 0 ≤ t → min (V g (x 0)) (bigG g p) ≤ V g (x t) := by
   have hg : Continuous g := hg1.continuous
   set φ : ℝ → ℝ := fun t => V g (x t) with hφ
   -- derivative of `φ` along the orbit
@@ -137,7 +138,6 @@ theorem origin_not_mem_omegaLim
     ring
   have hcont : ContinuousOn φ (Ici 0) := fun t ht => (hder t ht).continuousWithinAt
   set c : ℝ := min (V g (x 0)) (bigG g p) with hc
-  have hc0 : 0 < c := lt_min (V_pos hg hgp hgo hx0) (bigG_pos hg hgp hgo hp.ne')
   have hcp : c ≤ bigG g p := min_le_right _ _
   have hcx : c ≤ φ 0 := min_le_left _ _
   have hall : ∀ t : ℝ, 0 ≤ t → c ≤ φ t := by
@@ -179,6 +179,19 @@ theorem origin_not_mem_omegaLim
     have := hmono ⟨le_rfl, hst2.le⟩ ⟨hst2.le, le_rfl⟩ hst2.le
     have h5 : c ≤ φ s := hsS.2
     linarith
+  exact hall
+
+theorem origin_not_mem_omegaLim
+    (hg1 : ContDiff ℝ 1 g)
+    (hfe : Function.Even f) (hgo : Function.Odd g)
+    (hgp : ∀ x : ℝ, 0 < x → 0 < g x)
+    {p : ℝ} (hp : 0 < p) (hF : ∀ x : ℝ, 0 < x → x < p → bigF f x < 0)
+    {x : ℝ → ℝ × ℝ} (hx : IsForwardSolution (h f g) x) (hx0 : x 0 ≠ 0) :
+    (0 : ℝ × ℝ) ∉ omegaLim x := by
+  have hg : Continuous g := hg1.continuous
+  set c : ℝ := min (V g (x 0)) (bigG g p) with hc
+  have hc0 : 0 < c := lt_min (V_pos hg hgp hgo hx0) (bigG_pos hg hgp hgo hp.ne')
+  have hall := V_ge_min hg1 hfe hgo hgp hp hF hx
   intro hmem
   rw [mem_omegaLim_iff, mapClusterPt_iff_frequently] at hmem
   have hU : {z : ℝ × ℝ | V g z < c} ∈ 𝓝 (0 : ℝ × ℝ) :=
